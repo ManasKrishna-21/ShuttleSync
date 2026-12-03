@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+ENV/
+
+# SQLite Database & Backups (generated via seed.py)
+*.db
+*.sqlite
+*.sqlite3
+**/backups/
+
+# Runtime logs & captured audio clips
+**/audio_clips/*.webm
+**/audio_clips/*.wav
+sos_audio_log.csv
+seed_output.txt
+*.log
+
+# Environment & Secrets
+.env
+.env.local
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
