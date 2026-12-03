@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ShuttleSync — User Dashboard</title>
+<meta name="description" content="Track your college bus in real time. See live location, ETA to your stop, and get notified when the bus is approaching." />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234ADE80'/%3E%3Cstop offset='100%25' stop-color='%2322C55E'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M32 4L10 13v16c0 14.4 9.4 27.6 22 31 12.6-3.4 22-16.6 22-31V13L32 4z' fill='%230A0A14' stroke='url(%23g)' stroke-width='4'/%3E%3Crect x='20' y='21' width='24' height='16' rx='4' fill='none' stroke='%234ADE80' stroke-width='3'/%3E%3Ccircle cx='25' cy='41' r='2.5' fill='%234ADE80'/%3E%3Ccircle cx='39' cy='41' r='2.5' fill='%234ADE80'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<link rel="stylesheet" href="/static/css/student.css" />
+</head>
+<body>
+
+<!-- ──────────────── LOGIN SCREEN ────────────────────────────────────────── -->
+<div id="screen-login" class="screen active">
+  <div class="login-bg">
+    <div class="login-card">
+      <div class="brand">
+        <img src="/static/img/shuttlesync-logo.jpg" alt="ShuttleSync" class="brand-logo" />
+        <p class="brand-tagline">REAL-TIME TRANSIT &amp; SAFETY</p>
+        <p class="brand-sub">Live Bus Tracker for Users</p>
+      </div>
+
+      <form id="login-form">
+        <div class="field">
+          <label for="inp-student-id">User ID</label>
+          <input id="inp-student-id" type="text" placeholder="e.g. S001" autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="inp-password">Password</label>
+          <input id="inp-password" type="password" placeholder="Password" autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Login &amp; Track</button>
+        <p id="login-error" class="error-msg hidden"></p>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ──────────────── DASHBOARD SCREEN ────────────────────────────────────── -->
+<div id="screen-dashboard" class="screen hidden">
+
+  <!-- Sidebar (desktop) / top drawer (mobile) -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-shield" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="32" height="32" fill="none">
+          <path d="M32 5L11 14v15c0 13.8 9 26.4 21 29.8C44 55.4 53 42.8 53 29V14L32 5z" fill="#12121F" stroke="#4ADE80" stroke-width="3.5"/>
+          <rect x="20" y="22" width="24" height="15" rx="3.5" stroke="#4ADE80" stroke-width="2.5"/>
+          <line x1="20" y1="29" x2="44" y2="29" stroke="#4ADE80" stroke-width="2"/>
+          <circle cx="25.5" cy="40.5" r="2.2" fill="#4ADE80"/>
+          <circle cx="38.5" cy="40.5" r="2.2" fill="#4ADE80"/>
+        </svg>
+      </div>
+      <div>
+        <div class="sidebar-title">Shuttle<span class="brand-sync">Sync</span></div>
+        <div class="sidebar-user" id="sb-student-name">—</div>
+      </div>
+      <button class="btn btn-ghost btn-sm ml-auto" id="btn-logout" type="button">Out</button>
+    </div>
+
+    <!-- Status Banner -->
+    <div class="status-banner" id="status-banner" aria-live="polite">
+      <span class="status-dot" id="status-dot"></span>
+      <span id="status-text">Loading…</span>
+    </div>
+
+    <!-- ETA Panel -->
+    <div class="gm-eta-card" id="eta-card">
+      <div class="gm-eta-icon" aria-hidden="true">
+        <svg focusable="false" viewBox="0 0 24 24" width="22" height="22">
+          <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z" fill="#22D3EE"></path>
+        </svg>
+      </div>
+      <div class="gm-eta-content">
+        <div class="gm-eta-primary">
+          <span class="gm-route-name" id="gm-route-name">via Route Name</span>
+          <span class="gm-eta-time mono" id="gm-eta-time">—</span>
+        </div>
+        <div class="gm-eta-secondary">
+          <span class="gm-traffic-status" id="gm-traffic-status">Fastest route, usual traffic</span>
+          <span class="gm-distance mono" id="gm-distance">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bus info -->
+    <div class="info-block">
+      <div class="info-row">
+        <span class="info-lbl">Bus</span>
+        <span class="info-val mono" id="sb-bus-number">—</span>
+      </div>
+      <div class="info-row">
+        <span class="info-lbl">Route</span>
+        <span class="info-val" id="sb-route-name">—</span>
+      </div>
+      <div class="info-row">
+        <span class="info-lbl">Your stop</span>
+        <span class="info-val" id="sb-stop-name">—</span>
+      </div>
+      <div class="info-row">
+        <span class="info-lbl">Last update</span>
+        <span class="info-val mono" id="sb-last-update">—</span>
+      </div>
+    </div>
+
+    <!-- Route stops list -->
+    <div class="stops-section">
+      <div class="section-title">Route Stops</div>
+      <div id="route-stops-list" class="stops-list-sidebar"></div>
+    </div>
+  </aside>
+
+  <!-- Map Area -->
+  <main class="map-area">
+    <div id="map" role="region" aria-label="Live bus tracking map"></div>
+    <button class="map-fab" id="fab-center" type="button" title="Center on bus" aria-label="Center map on bus">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+    </button>
+    <div class="poll-indicator" id="poll-indicator">
+      <span class="poll-dot"></span>
+      <span id="poll-countdown" class="mono">—</span>
+    </div>
+  </main>
+
+</div>
+
+<!-- ── Emergency Alert Modal ────────────────────────────────────── -->
+<div class="modal-overlay emergency-modal hidden" id="emergency-modal" role="dialog" aria-modal="true" aria-label="Emergency Alert">
+  <div class="emergency-modal-box">
+    <div class="emergency-icon" aria-hidden="true">▲</div>
+    <h2 class="emergency-title">Possible Incident Detected</h2>
+    <p class="emergency-body">
+      An unusual event may have been detected on your bus. This could be a false alarm.
+      We recommend staying calm and contacting the college transport office if needed.
+    </p>
+    <div class="emergency-location" id="emergency-location-row">
+      <span>Last known bus location:</span>
+      <a id="emergency-map-link" href="#" target="_blank" rel="noopener" class="emergency-link">View on Map</a>
+    </div>
+    <div class="emergency-contact">
+      <strong>Transport Office:</strong> Contact your institution's transport helpdesk for updates.
+    </div>
+    <button class="btn btn-primary btn-full" id="btn-dismiss-emergency" type="button">Understood</button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="/static/js/student.js"></script>
+</body>
+</html>

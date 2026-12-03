@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShuttleSync — Command Center</title>
+  <meta name="description" content="ShuttleSync admin command center: live fleet map, SOS alerts, passenger stats, trip history, and route analytics." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234ADE80'/%3E%3Cstop offset='100%25' stop-color='%2322C55E'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M32 4L10 13v16c0 14.4 9.4 27.6 22 31 12.6-3.4 22-16.6 22-31V13L32 4z' fill='%230A0A14' stroke='url(%23g)' stroke-width='4'/%3E%3Crect x='20' y='21' width='24' height='16' rx='4' fill='none' stroke='%234ADE80' stroke-width='3'/%3E%3Ccircle cx='25' cy='41' r='2.5' fill='%234ADE80'/%3E%3Ccircle cx='39' cy='41' r='2.5' fill='%234ADE80'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="/static/css/admin.css" />
+</head>
+<body>
+
+<div class="layout" id="app-layout">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div class="sidebar-backdrop hidden" id="sidebar-backdrop" aria-hidden="true"></div>
+
+  <!-- ── Collapsible Sidebar Nav ─────────────────────────── -->
+  <aside class="nav" id="sidebar" aria-label="Primary Navigation">
+    <div class="nav-brand">
+      <a href="/admin" class="brand-link" aria-label="ShuttleSync Command Center">
+        <img src="/static/img/shuttlesync-logo.jpg" alt="ShuttleSync" class="brand-logo-full" />
+        <span class="brand-shield" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="32" height="32" fill="none">
+            <path d="M32 5L11 14v15c0 13.8 9 26.4 21 29.8C44 55.4 53 42.8 53 29V14L32 5z" fill="#12121F" stroke="#4ADE80" stroke-width="3.5"/>
+            <rect x="20" y="22" width="24" height="15" rx="3.5" stroke="#4ADE80" stroke-width="2.5"/>
+            <line x1="20" y1="29" x2="44" y2="29" stroke="#4ADE80" stroke-width="2"/>
+            <circle cx="25.5" cy="40.5" r="2.2" fill="#4ADE80"/>
+            <circle cx="38.5" cy="40.5" r="2.2" fill="#4ADE80"/>
+          </svg>
+        </span>
+      </a>
+      <button class="sidebar-toggle" id="btn-sidebar-toggle" type="button" aria-label="Toggle sidebar" aria-expanded="true" title="Collapse sidebar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    <div class="nav-section-label">Command</div>
+    <ul class="nav-links" role="menubar">
+      <li role="none">
+        <a class="nav-link active" data-panel="overview" href="#overview" role="menuitem" title="Fleet Overview">
+          <span class="nav-svg" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          </span>
+          <span class="nav-label">Fleet Overview</span>
+        </a>
+      </li>
+      <li role="none">
+        <a class="nav-link" data-panel="alerts" href="#alerts" role="menuitem" title="Emergency Alerts">
+          <span class="nav-svg" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </span>
+          <span class="nav-label">Emergency Alerts</span>
+          <span class="alert-badge hidden" id="nav-alert-badge" aria-label="Active alerts count">0</span>
+        </a>
+      </li>
+      <li role="none">
+        <a class="nav-link" data-panel="history" href="#history" role="menuitem" title="Trip History">
+          <span class="nav-svg" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
+          <span class="nav-label">Trip History</span>
+        </a>
+      </li>
+      <li role="none">
+        <a class="nav-link" data-panel="stops" href="#stops" role="menuitem" title="Stop Load">
+          <span class="nav-svg" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          </span>
+          <span class="nav-label">Stop Load</span>
+        </a>
+      </li>
+      <li role="none">
+        <a class="nav-link" data-panel="weekly" href="#weekly" role="menuitem" title="Monthly Summary">
+          <span class="nav-svg" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </span>
+          <span class="nav-label">Monthly Summary</span>
+        </a>
+      </li>
+      <li role="none">
+        <a class="nav-link" data-panel="alert_history" href="#alert_history" role="menuitem" title="Alert History">
+          <span class="nav-svg" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </span>
+          <span class="nav-label">Alert History</span>
+        </a>
+      </li>
+      <li role="none">
+        <a class="nav-link" data-panel="fleet_population" href="#fleet_population" role="menuitem" title="Fleet Population">
+          <span class="nav-svg" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </span>
+          <span class="nav-label">Fleet Population</span>
+        </a>
+      </li>
+    </ul>
+
+    <div class="nav-footer">
+      <div class="refresh-row">
+        <span class="refresh-label">Auto-refresh</span>
+        <span id="refresh-countdown" class="refresh-val mono">60s</span>
+      </div>
+      <button class="btn btn-primary btn-sm nav-refresh" id="btn-refresh" type="button">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        <span class="nav-label">Refresh now</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ── Main Content ───────────────────────── -->
+  <main class="main">
+
+    <!-- TOP COMMAND BAR -->
+    <header class="page-header">
+      <div class="header-left">
+        <button class="mobile-menu-btn" id="btn-mobile-menu" type="button" aria-label="Open navigation menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div>
+          <h1 id="page-title">Fleet Overview</h1>
+          <span class="header-subtitle">Real-Time Transit &amp; Safety Operations</span>
+        </div>
+      </div>
+
+      <div class="header-search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" id="global-search" class="search-input" placeholder="Search shuttle ID, route, or stop…" aria-label="Search shuttles, routes, or stops" />
+      </div>
+
+      <div class="header-right">
+        <div class="live-badge" title="Live telemetry connection">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>Live</span>
+          <span class="live-sep">·</span>
+          <span id="live-vehicle-count" class="mono">0 synced</span>
+        </div>
+        <span class="timestamp mono" id="last-refresh">—</span>
+        <button class="icon-btn" id="btn-bell-alerts" type="button" aria-label="View active emergency alerts" title="Active Emergency Alerts">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="bell-badge hidden" id="top-alert-badge">0</span>
+        </button>
+        <div class="avatar-pill" title="Admin Console (LAN)">
+          <span class="avatar-circle">AD</span>
+          <span class="avatar-name">Admin</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Persistent Critical SOS Banner (visible whenever active alerts > 0) -->
+    <div class="sos-persistent-banner hidden" id="sos-persistent-banner" role="alert" aria-live="assertive">
+      <div class="sos-banner-left">
+        <span class="sos-banner-pulse" aria-hidden="true"></span>
+        <strong>CRITICAL SOS ALERT:</strong>
+        <span id="sos-banner-text">Active emergency detected on fleet.</span>
+      </div>
+      <button class="btn btn-danger btn-sm" id="btn-banner-view" type="button">Inspect Alerts</button>
+    </div>
+
+    <div class="content-container">
+
+      <!-- ── PANEL: Fleet Overview ─────────────── -->
+      <section id="panel-overview" class="panel active">
+
+        <!-- 4 KPI Cards -->
+        <div class="kpi-grid" id="kpi-grid">
+          <article class="kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">Active Shuttles</span>
+              <span class="kpi-icon kpi-icon--green" aria-hidden="true">●</span>
+            </div>
+            <div class="kpi-value-row">
+              <span class="kpi-value mono" id="kpi-active-val">—</span>
+              <span class="kpi-delta kpi-delta--ok" id="kpi-active-sub">of — total</span>
+            </div>
+            <svg class="kpi-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
+              <polyline fill="none" stroke="#4ADE80" stroke-width="2" points="0,18 18,15 35,17 52,10 70,12 85,6 100,8" />
+            </svg>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">Active Routes</span>
+              <span class="kpi-icon kpi-icon--cyan" aria-hidden="true">◈</span>
+            </div>
+            <div class="kpi-value-row">
+              <span class="kpi-value mono" id="kpi-routes-val">—</span>
+              <span class="kpi-delta kpi-delta--info" id="kpi-routes-sub">monitored corridors</span>
+            </div>
+            <svg class="kpi-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
+              <polyline fill="none" stroke="#22D3EE" stroke-width="2" points="0,16 20,14 40,14 60,11 80,10 100,9" />
+            </svg>
+          </article>
+
+          <article class="kpi-card" id="kpi-sos-card">
+            <div class="kpi-head">
+              <span class="kpi-label">Open Safety Alerts</span>
+              <span class="kpi-icon kpi-icon--red" aria-hidden="true">▲</span>
+            </div>
+            <div class="kpi-value-row">
+              <span class="kpi-value mono" id="kpi-alerts-val">0</span>
+              <span class="kpi-delta kpi-delta--ok" id="kpi-alerts-sub">All clear</span>
+            </div>
+            <svg class="kpi-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
+              <polyline fill="none" stroke="#EF4444" stroke-width="2" points="0,20 25,20 45,14 60,20 80,20 100,20" />
+            </svg>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">Registered Students</span>
+              <span class="kpi-icon kpi-icon--violet" aria-hidden="true">◉</span>
+            </div>
+            <div class="kpi-value-row">
+              <span class="kpi-value mono" id="kpi-students-val">—</span>
+              <span class="kpi-delta kpi-delta--info" id="kpi-students-sub">assigned riders</span>
+            </div>
+            <svg class="kpi-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
+              <polyline fill="none" stroke="#8B5CF6" stroke-width="2" points="0,19 20,17 40,13 60,14 80,9 100,7" />
+            </svg>
+          </article>
+        </div>
+
+        <!-- Command Center Split: Live Map (~62%) + Quick Alerts Feed (~38%) -->
+        <div class="command-grid">
+          <div class="card map-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Live Fleet Map</h2>
+                <p class="card-subtitle">Glowing route corridors &amp; real-time GPS shuttle telemetry</p>
+              </div>
+              <span class="status-pill status-pill--live"><span class="pill-dot"></span>GPS Active</span>
+            </div>
+            <div id="admin-map" role="region" aria-label="Live fleet map"></div>
+          </div>
+
+          <div class="card feed-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Safety &amp; SOS Feed</h2>
+                <p class="card-subtitle">Real-time audio &amp; manual emergency events</p>
+              </div>
+              <button class="btn btn-outline btn-xs" id="btn-open-alerts" type="button">View All</button>
+            </div>
+            <div class="feed-body" id="overview-alerts-feed" aria-live="polite">
+              <p class="loading-text">Checking safety telemetry…</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fleet Vehicles Grid -->
+        <div class="section-header-row">
+          <div>
+            <h2 class="section-heading">Fleet Telemetry Cards</h2>
+            <p class="section-subheading">Live status, assigned route, and latest GPS coordinates</p>
+          </div>
+          <div class="filter-pills" role="group" aria-label="Filter buses by status">
+            <button class="filter-pill active" data-filter="all" type="button">All</button>
+            <button class="filter-pill" data-filter="active" type="button">Active</button>
+            <button class="filter-pill" data-filter="inactive" type="button">Inactive</button>
+            <button class="filter-pill" data-filter="emergency" type="button">SOS</button>
+          </div>
+        </div>
+        <div class="bus-grid" id="bus-grid">
+          <p class="loading-text">Loading fleet…</p>
+        </div>
+      </section>
+
+      <!-- ── PANEL: Trip History ────────────────── -->
+      <section id="panel-history" class="panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Trip History (Last 30 Days)</h2>
+              <p class="card-subtitle">Completed inbound &amp; outbound shuttle runs</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="tbl-history">
+              <thead><tr>
+                <th>Date</th><th>Bus</th><th>Duration (min)</th>
+                <th>Peak Passengers</th><th>Direction</th>
+              </tr></thead>
+              <tbody><tr><td colspan="5" class="tbl-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── PANEL: Stop Load ───────────────────── -->
+      <section id="panel-stops" class="panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Passenger Load per Stop</h2>
+              <p class="card-subtitle">Student demand distribution across pickup stops</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="tbl-stops">
+              <thead><tr>
+                <th>#</th><th>Stop Name</th><th>Route</th><th>Students</th><th>Load</th>
+              </tr></thead>
+              <tbody><tr><td colspan="5" class="tbl-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── PANEL: Weekly Summary ──────────────── -->
+      <section id="panel-weekly" class="panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Summary (Last 30 Days)</h2>
+              <p class="card-subtitle">Average trip duration and passenger volume per shuttle</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="tbl-weekly">
+              <thead><tr>
+                <th>Bus</th><th>Route</th><th>Trips in 30 Days</th>
+                <th>Avg Duration (min)</th><th>Avg Passengers</th>
+              </tr></thead>
+              <tbody><tr><td colspan="5" class="tbl-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── PANEL: Alert History ─────────────────── -->
+      <section id="panel-alert_history" class="panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Alert History</h2>
+              <p class="card-subtitle">Past emergency alerts and their resolution status.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="tbl-alert_history">
+              <thead><tr>
+                <th>Date / Time</th><th>Bus</th><th>Alert Type</th>
+                <th>Confidence</th><th>Status</th>
+              </tr></thead>
+              <tbody><tr><td colspan="5" class="tbl-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── PANEL: Emergency Alerts ────────────────────────────────── -->
+      <section id="panel-alerts" class="panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Active Emergency Alerts</h2>
+              <p class="card-subtitle">Alerts are auto-detected via on-bus audio monitoring or triggered manually by the driver. Mark as resolved once handled.</p>
+            </div>
+          </div>
+          <div id="alerts-container" aria-live="assertive">
+            <p class="loading-text">No active alerts.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── PANEL: Fleet Population ───────────────────────────────────── -->
+      <section id="panel-fleet_population" class="panel hidden" aria-labelledby="fp-title">
+
+        <!-- Tab switcher -->
+        <div class="fp-tabs" role="tablist" aria-label="Fleet population sections">
+          <button class="fp-tab active" data-tab="students" role="tab" aria-selected="true" id="tab-students">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            Students
+          </button>
+          <button class="fp-tab" data-tab="drivers" role="tab" aria-selected="false" id="tab-drivers">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+            Drivers
+          </button>
+          <button class="fp-tab" data-tab="routes" role="tab" aria-selected="false" id="tab-routes">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+            Routes
+          </button>
+        </div>
+
+        <!-- ── Students Tab ── -->
+        <div class="fp-pane active" id="fp-pane-students" role="tabpanel" aria-labelledby="tab-students">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" id="fp-title">Students</h2>
+                <p class="card-subtitle">Search, add, edit, or remove student records across all routes.</p>
+              </div>
+              <div class="fp-toolbar">
+                <div class="fp-search-wrap">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input type="search" id="student-search" class="fp-search" placeholder="Search name, code, stop…" aria-label="Search students"/>
+                </div>
+                <button class="btn btn-primary btn-sm" id="btn-add-student" type="button">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Add Student
+                </button>
+              </div>
+            </div>
+            <div class="tbl-wrap">
+              <table class="data-tbl" id="student-table" aria-label="Students list">
+                <thead><tr>
+                  <th>Name</th><th>Student Code</th><th>Bus</th><th>Stop</th><th>Region</th><th>Actions</th>
+                </tr></thead>
+                <tbody id="student-tbody"><tr><td colspan="6" class="tbl-empty">Loading…</td></tr></tbody>
+              </table>
+            </div>
+            <div class="fp-pagination" id="student-pagination"></div>
+          </div>
+        </div>
+
+        <!-- ── Drivers Tab ── -->
+        <div class="fp-pane" id="fp-pane-drivers" role="tabpanel" aria-labelledby="tab-drivers" hidden>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Drivers</h2>
+                <p class="card-subtitle">Manage driver accounts, bus assignments, and credentials.</p>
+              </div>
+              <div class="fp-toolbar">
+                <div class="fp-search-wrap">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input type="search" id="driver-search" class="fp-search" placeholder="Search name, code, bus…" aria-label="Search drivers"/>
+                </div>
+                <button class="btn btn-primary btn-sm" id="btn-add-driver" type="button">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Add Driver
+                </button>
+              </div>
+            </div>
+            <div class="tbl-wrap">
+              <table class="data-tbl" id="driver-table" aria-label="Drivers list">
+                <thead><tr>
+                  <th>Name</th><th>Driver Code</th><th>Bus No.</th><th>Route</th><th>Status</th><th>Actions</th>
+                </tr></thead>
+                <tbody id="driver-tbody"><tr><td colspan="6" class="tbl-empty">Loading…</td></tr></tbody>
+              </table>
+            </div>
+            <div class="fp-pagination" id="driver-pagination"></div>
+          </div>
+        </div>
+
+        <!-- ── Routes Tab ── -->
+        <div class="fp-pane" id="fp-pane-routes" role="tabpanel" aria-labelledby="tab-routes" hidden>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Bus Routes</h2>
+                <p class="card-subtitle">Create new routes, add stops, and assign buses.</p>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-add-route" type="button">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                New Route
+              </button>
+            </div>
+
+            <!-- Route builder form (collapsed by default) -->
+            <div class="route-builder hidden" id="route-builder">
+              <h3 class="rb-title">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+                <span id="rb-form-title">New Route</span>
+              </h3>
+              <div class="rb-grid">
+                <label class="rb-field">
+                  <span>Route Name</span>
+                  <input type="text" id="rb-name" placeholder="e.g. Thrissur – NCERC Express" class="fp-input"/>
+                </label>
+                <label class="rb-field">
+                  <span>Region</span>
+                  <input type="text" id="rb-region" placeholder="e.g. Thrissur" class="fp-input"/>
+                </label>
+                <label class="rb-field">
+                  <span>Assign Bus</span>
+                  <select id="rb-bus" class="fp-input fp-select">
+                    <option value="">— select bus —</option>
+                  </select>
+                </label>
+                <label class="rb-field hidden" id="rb-new-bus-field">
+                  <span>New Bus Number</span>
+                  <input type="text" id="rb-new-bus-number" placeholder="e.g. Bus-35" class="fp-input"/>
+                </label>
+              </div>
+              <div class="rb-stops-section">
+                <div class="rb-stops-header">
+                  <span class="rb-stops-label">Stops <span class="rb-stops-count mono" id="rb-stop-count">0</span></span>
+                  <button class="btn btn-outline btn-sm" id="btn-add-stop" type="button">+ Add Stop</button>
+                </div>
+                <div id="rb-stops-list" class="rb-stops-list">
+                  <p class="tbl-empty" style="padding:16px 0">No stops added yet. Click "+ Add Stop" to begin.</p>
+                </div>
+              </div>
+              <div class="rb-actions">
+                <button class="btn btn-outline btn-sm" id="btn-rb-cancel" type="button">Cancel</button>
+                <button class="btn btn-primary btn-sm" id="btn-rb-save" type="button">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                  Save Route
+                </button>
+              </div>
+            </div>
+
+            <div class="tbl-wrap" style="margin-top:0">
+              <table class="data-tbl" id="routes-table" aria-label="Bus routes list">
+                <thead><tr>
+                  <th>Route Name</th><th>Region</th><th>Bus</th><th>Stops</th><th>Students</th><th>Actions</th>
+                </tr></thead>
+                <tbody id="routes-tbody"><tr><td colspan="6" class="tbl-empty">Loading…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </div><!-- /.content-container -->
+  </main>
+</div>
+
+<!-- ══ Fleet Population Modals ══════════════════════════════════════════ -->
+
+<!-- Student Modal -->
+<div class="fp-modal-overlay hidden" id="student-modal" role="dialog" aria-modal="true" aria-labelledby="student-modal-title">
+  <div class="fp-modal">
+    <div class="fp-modal-header">
+      <h3 id="student-modal-title">Add Student</h3>
+      <button class="fp-modal-close" data-close="student-modal" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="fp-modal-body">
+      <input type="hidden" id="student-modal-id"/>
+      <div class="fp-modal-grid">
+        <label class="rb-field">
+          <span>Full Name <span class="req">*</span></span>
+          <input type="text" id="sm-name" class="fp-input" placeholder="Student's full name"/>
+        </label>
+        <label class="rb-field">
+          <span>Student Code <span class="req">*</span></span>
+          <input type="text" id="sm-code" class="fp-input" placeholder="e.g. STU2024001"/>
+        </label>
+        <label class="rb-field">
+          <span>Password <span class="req">*</span></span>
+          <input type="password" id="sm-pass" class="fp-input" placeholder="Set login password"/>
+        </label>
+        <label class="rb-field">
+          <span>Assign Bus <span class="req">*</span></span>
+          <select id="sm-bus" class="fp-input fp-select">
+            <option value="">— select bus —</option>
+          </select>
+        </label>
+        <label class="rb-field" style="grid-column:1/-1">
+          <span>Boarding Stop <span class="req">*</span></span>
+          <select id="sm-stop" class="fp-input fp-select">
+            <option value="">— select bus first —</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="fp-modal-footer">
+      <button class="btn btn-outline btn-sm" data-close="student-modal">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="btn-student-save">Save Student</button>
+    </div>
+  </div>
+</div>
+
+<!-- Driver Modal -->
+<div class="fp-modal-overlay hidden" id="driver-modal" role="dialog" aria-modal="true" aria-labelledby="driver-modal-title">
+  <div class="fp-modal">
+    <div class="fp-modal-header">
+      <h3 id="driver-modal-title">Add Driver</h3>
+      <button class="fp-modal-close" data-close="driver-modal" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="fp-modal-body">
+      <input type="hidden" id="driver-modal-id"/>
+      <div class="fp-modal-grid">
+        <label class="rb-field">
+          <span>Full Name <span class="req">*</span></span>
+          <input type="text" id="dm-name" class="fp-input" placeholder="Driver's full name"/>
+        </label>
+        <label class="rb-field">
+          <span>Driver Code <span class="req">*</span></span>
+          <input type="text" id="dm-code" class="fp-input" placeholder="e.g. DRV001"/>
+        </label>
+        <label class="rb-field">
+          <span>Password <span class="req">*</span></span>
+          <input type="password" id="dm-pass" class="fp-input" placeholder="Set login password"/>
+        </label>
+        <label class="rb-field">
+          <span>Phone</span>
+          <input type="tel" id="dm-phone" class="fp-input" placeholder="e.g. 9876543210"/>
+        </label>
+        <label class="rb-field" style="grid-column:1/-1">
+          <span>Assign Bus <span class="req">*</span></span>
+          <select id="dm-bus" class="fp-input fp-select">
+            <option value="">— select bus —</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="fp-modal-footer">
+      <button class="btn btn-outline btn-sm" data-close="driver-modal">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="btn-driver-save">Save Driver</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirm Modal -->
+<div class="fp-modal-overlay hidden" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+  <div class="fp-modal fp-modal--sm">
+    <div class="fp-modal-header">
+      <h3 id="confirm-title">Confirm Delete</h3>
+      <button class="fp-modal-close" data-close="confirm-modal" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="fp-modal-body">
+      <p id="confirm-msg" style="color:var(--text-sec);font-size:14px;line-height:1.6"></p>
+    </div>
+    <div class="fp-modal-footer">
+      <button class="btn btn-outline btn-sm" data-close="confirm-modal">Cancel</button>
+      <button class="btn btn-danger btn-sm" id="btn-confirm-delete">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- SOS Confirmation Toast -->
+<div class="sos-toast hidden" id="sos-toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="/static/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>ShuttleSync — Driver</title>
+<meta name="description" content="ShuttleSync driver panel for transmitting live GPS and managing passenger boarding." />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234ADE80'/%3E%3Cstop offset='100%25' stop-color='%2322C55E'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M32 4L10 13v16c0 14.4 9.4 27.6 22 31 12.6-3.4 22-16.6 22-31V13L32 4z' fill='%230A0A14' stroke='url(%23g)' stroke-width='4'/%3E%3Crect x='20' y='21' width='24' height='16' rx='4' fill='none' stroke='%234ADE80' stroke-width='3'/%3E%3Ccircle cx='25' cy='41' r='2.5' fill='%234ADE80'/%3E%3Ccircle cx='39' cy='41' r='2.5' fill='%234ADE80'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/static/css/driver.css" />
+</head>
+<body>
+
+<!-- ──────────────── LOGIN SCREEN ────────────────────────────────────────── -->
+<div id="screen-login" class="screen active">
+  <div class="login-wrap">
+    <div class="brand">
+      <img src="/static/img/shuttlesync-logo.jpg" alt="ShuttleSync" class="brand-logo" />
+      <p class="brand-tagline">REAL-TIME TRANSIT &amp; SAFETY</p>
+      <p class="brand-sub">Driver Operations Portal</p>
+    </div>
+
+    <form id="login-form" class="card" autocomplete="off">
+      <div class="field">
+        <label for="inp-driver-id">Driver ID</label>
+        <input id="inp-driver-id" type="text" placeholder="e.g. D001" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="inp-password">Password</label>
+        <input id="inp-password" type="password" placeholder="Password" />
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">Login</button>
+      <p id="login-error" class="error-msg hidden"></p>
+    </form>
+  </div>
+</div>
+
+<!-- ──────────────── ACTIVE ROUTE SCREEN ─────────────────────────────────── -->
+<div id="screen-route" class="screen hidden">
+
+  <!-- Header -->
+  <header class="top-bar">
+    <div class="top-bar-left">
+      <div class="avatar" id="driver-avatar">D</div>
+      <div>
+        <div class="top-bar-name" id="driver-name-display">Driver</div>
+        <div class="top-bar-bus mono" id="bus-display">Bus —</div>
+      </div>
+    </div>
+    <button class="btn btn-ghost btn-sm" id="btn-logout" type="button">Logout</button>
+  </header>
+
+  <!-- GPS Status Banner -->
+  <div class="gps-banner" id="gps-banner">
+    <span class="gps-dot idle" id="gps-dot"></span>
+    <span id="gps-status-text">GPS inactive</span>
+    <span class="gps-coords mono" id="gps-coords"></span>
+  </div>
+
+  <!-- Microphone / Audio Monitor Status -->
+  <div class="mic-status-bar" id="mic-status-bar">
+    <span class="mic-icon" id="mic-icon" aria-hidden="true">◉</span>
+    <span id="mic-status-text">Audio monitoring inactive</span>
+  </div>
+
+  <!-- SOS Emergency Banner (hidden by default) -->
+  <div class="sos-banner hidden" id="sos-banner" role="alert" aria-live="assertive">
+    <span class="sos-icon" aria-hidden="true">▲</span>
+    <span id="sos-banner-msg">SOS Sent — Emergency Detected</span>
+  </div>
+
+  <!-- Start / End Route Controls -->
+  <div class="action-card card" id="route-controls">
+    <div id="pre-trip-panel">
+      <p class="panel-label">Current Route</p>
+      <p class="route-name" id="route-name-display">—</p>
+      <button class="btn btn-success btn-full btn-xl" id="btn-start" type="button">
+        Start Route
+      </button>
+    </div>
+
+    <div id="active-trip-panel" class="hidden">
+      <div class="trip-meta">
+        <div class="trip-stat">
+          <span class="stat-val mono" id="pax-count">0</span>
+          <span class="stat-lbl">On board</span>
+        </div>
+        <div class="trip-stat">
+          <span class="stat-val" id="next-stop-name">—</span>
+          <span class="stat-lbl">Next stop</span>
+        </div>
+        <div class="trip-stat">
+          <span class="stat-val mono" id="stops-remaining">—</span>
+          <span class="stat-lbl">Stops left</span>
+        </div>
+      </div>
+
+      <!-- Manual SOS Button -->
+      <button class="btn btn-sos btn-full" id="btn-manual-sos" type="button">
+        ▲ Send SOS Alert
+      </button>
+
+      <button class="btn btn-danger btn-full" id="btn-end" type="button">End Route</button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tab-bar" role="tablist">
+    <button class="tab active" data-tab="stops" role="tab" type="button">Stops</button>
+    <button class="tab" data-tab="students" role="tab" type="button">Students</button>
+    <button class="tab" data-tab="onboard" role="tab" type="button">On Board</button>
+  </div>
+
+  <!-- Stops List (tab panel) -->
+  <div class="tab-panel active" id="panel-stops">
+    <div class="list-container" id="stops-list">
+      <p class="list-empty">Loading stops…</p>
+    </div>
+  </div>
+
+  <!-- Students List (tab panel) -->
+  <div class="tab-panel hidden" id="panel-students">
+    <div class="search-row">
+      <input type="search" id="student-search" placeholder="Search student…" aria-label="Search student" />
+    </div>
+    <div class="list-container" id="students-list">
+      <p class="list-empty">Loading students…</p>
+    </div>
+  </div>
+
+  <!-- On Board List (tab panel) -->
+  <div class="tab-panel hidden" id="panel-onboard">
+    <div class="list-container" id="onboard-list">
+      <p class="list-empty">No passengers boarded yet.</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ──────────────── CONFIRM END MODAL ───────────────────────────────────── -->
+<div class="modal-overlay hidden" id="modal-end" role="dialog" aria-modal="true" aria-label="Confirm End Route">
+  <div class="modal-box card">
+    <h2>End Route?</h2>
+    <p>This will close the trip and stop GPS transmission. Students will see the bus as inactive.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="modal-cancel" type="button">Cancel</button>
+      <button class="btn btn-danger" id="modal-confirm" type="button">End Route</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/driver.js"></script>
+</body>
+</html>
