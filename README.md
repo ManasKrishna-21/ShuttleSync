@@ -39,9 +39,13 @@ It provides three dedicated web portals (**Student**, **Driver**, and **Admin**)
 ## Project Structure
 
 ```text
-bus_tracking_system/
+ShuttleSync/
+├── .env.example               # Environment variables template (copy to .env)
+├── .gitignore                 # Git ignore rules (.env, *.db, __pycache__, etc.)
+├── LICENSE                    # Project license
+├── README.md                  # Project documentation
 ├── app.py                     # Flask entry point (starts scheduler, AudioMonitor, and web server)
-├── config.py                  # Server, database, GPS interval, and Google Maps API configuration
+├── config.py                  # Loads .env & environment variables (API keys, server, DB settings)
 ├── database.py                # SQLite connection and query helpers
 ├── schema.sql                 # Database schema (10 tables + indexes)
 ├── seed.py                    # Seeds 34 buses/routes, stops, drivers, and students
@@ -50,6 +54,7 @@ bus_tracking_system/
 ├── audio_monitor.py           # Real-time server microphone emergency detection daemon
 ├── feature_extractor.py       # Audio feature extraction helpers
 ├── verify_db.py               # Database verification script
+├── credentials.txt            # Demo login credentials for students and drivers
 ├── requirements.txt           # Python dependencies
 ├── models/
 │   ├── bus.py                 # Bus & GPS location data access
@@ -64,7 +69,7 @@ bus_tracking_system/
 ├── routes/
 │   ├── driver_api.py          # /api/driver/* endpoints
 │   ├── student_api.py         # /api/student/* endpoints
-│   └── admin_api.py           # /api/admin/* endpoints
+│   └── admin_api.py           # /api/admin/* endpoints (fleet, analytics, Fleet Population CRUD)
 ├── services/
 │   ├── audio_classifier.py    # 128x128 Mel-spectrogram extraction & CNN inference
 │   ├── sos_service.py         # Post-impact silence check & SOS alert persistence
@@ -75,7 +80,7 @@ bus_tracking_system/
 │   └── prediction_module.py   # Weekly route duration & demand prediction job
 ├── ml_training/               # Dataset preprocessing, training, and test scripts
 ├── templates/                 # index.html, student.html, driver.html, admin.html
-├── static/                    # css/ and js/ assets for each portal
+├── static/                    # css/, js/, and img/ assets for each portal
 └── audio_clips/               # Saved emergency audio clips (created on SOS trigger)
 ```
 
