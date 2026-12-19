@@ -80,6 +80,8 @@ def _load_model():
         return
 
     try:
+        import tempfile
+        os.environ.setdefault("KERAS_HOME", os.path.join(tempfile.gettempdir(), "shuttlesync_keras"))
         import tensorflow as tf
         _model = tf.keras.models.load_model(MODEL_PATH, compile=False)
         logger.info("SOS emergency_detector.h5 loaded successfully.")
